@@ -1,4 +1,4 @@
-import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
+import OBR, { buildImage } from "https://esm.sh/@owlbear-rodeo/sdk@3";
 
 /* ------------------------------------------------------------------ */
 /* Config — labels live here, so translating the UI is a one-stop edit */
@@ -11,7 +11,7 @@ const SLOTS = {
   primary:   { label: "Primary",   w: 88,  h: 148, ph: "⚔️", mech: true },
   amulet:    { label: "Amulet",    w: 88,  h: 88,  ph: "📿" },
   secondary: { label: "Secondary", w: 88,  h: 148, ph: "🛡️", mech: true },
-  armor:     { label: "Armor",     w: 256, h: 96,  ph: "👕", mech: true },
+  armor:     { label: "Armor",     w: 128, h: 192, ph: "👕", mech: true },
   boots:     { label: "Boots",     w: 128, h: 96,  ph: "🥾" },
   portrait:  { label: "Portrait",  w: 200, h: 244, ph: "🧙" },
 };
@@ -57,6 +57,7 @@ function newSheet(name) {
     id: uid(),
     name,
     portrait: null,
+    token: { x: 0, y: -40, r: 55 },
     evasion: 10,
     armorScore: 3,
     thresholds: { major: 7, severe: 14 },
@@ -144,7 +145,6 @@ function notify(message, variant = "DEFAULT") {
 
 let root = { characters: {}, order: [] };
 let currentId = null;
-let sel = null;
 let tab = "general";
 let dirty = false;
 let lastSaved = "";
@@ -237,7 +237,6 @@ function renderAll() {
   renderHeader();
   renderName();
   renderDoll();
-  renderInspect();
   renderStats();
   renderTabs();
   renderPanel();
@@ -266,7 +265,7 @@ function slotHtml(key) {
     ? `<img src="${esc(img.url)}" draggable="false" style="transform:${imgTransform(img)}" onerror="this.classList.add('dead')" alt="" />`
     : "";
   const tag = key === "portrait" ? "" : `<span class="tag">${esc(cfg.label)}</span>`;
-  return `<div class="slot ${sel === key ? "sel" : ""}" data-action="slot" data-slot="${key}"
+  return `<div class="slot" data-action="slot" data-slot="${key}"
     style="width:${cfg.w}px;height:${cfg.h}px"${named}>
     ${tag}<span class="ph">${cfg.ph}</span>${imgHtml}
   </div>`;
@@ -280,53 +279,6 @@ function renderDoll() {
       <div class="doll-col">${slotHtml("amulet")}${slotHtml("secondary")}</div>
     </div>
     <div class="doll-bottom">${slotHtml("armor")}${slotHtml("boots")}</div>`;
-}
-
-function renderInspect() {
-  const box = $("#inspect");
-  if (!sel) {
-    box.classList.add("hidden");
-    box.innerHTML = "";
-    return;
-  }
-  const cfg = SLOTS[sel];
-  const img = slotImage(sel);
-  const preview = img && img.url
-    ? `<img src="${esc(img.url)}" alt="" />`
-    : `<span class="hint">No image — tap Edit image and paste a URL</span>`;
-
-  let fields = "";
-  if (sel !== "portrait") {
-    const item = slotItem(sel);
-    const tierSel = cfg.mech
-      ? `<select data-bind="slots.${sel}.tier">
-          <option value="">Tier —</option>
-          ${[1, 2, 3, 4].map((t) => `<option value="${t}" ${String(item.tier) === String(t) ? "selected" : ""}>Tier ${t}</option>`).join("")}
-        </select>`
-      : "";
-    fields = `
-      <div class="fields">
-        <input data-bind="slots.${sel}.name" value="${esc(item.name)}" placeholder="Item name" spellcheck="false" />
-        ${tierSel}
-      </div>
-      <textarea data-bind="slots.${sel}.details" rows="2"
-        placeholder="Damage, range, features&hellip;">${esc(item.details)}</textarea>`;
-  }
-
-  const clearBtn = sel === "portrait" ? "" : `<button class="ghost danger" data-action="clearslot">Clear item</button>`;
-  box.innerHTML = `
-    <div class="head">
-      <span class="eyebrow">${esc(cfg.label)}</span>
-      <button class="ghost" data-action="closeinspect">&#10005;</button>
-    </div>
-    <div class="preview">${preview}</div>
-    ${fields}
-    <div class="actions">
-      <button data-action="editimg">Edit image</button>
-      <button class="ghost" data-action="removeimg">Remove image</button>
-      ${clearBtn}
-    </div>`;
-  box.classList.remove("hidden");
 }
 
 function pipRowHtml(row) {
@@ -500,12 +452,15 @@ function renderPanel() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Image editor — stores a camera { url, s, x, y }, never crops        */
+/* Slot editor — one window for everything: URL, framing, item fields, */
+/* and (for the portrait) the token circle. All edits apply live.      */
+/* Stores a camera { url, s, x, y }, never crops the source image.     */
 /* ------------------------------------------------------------------ */
 
 const ed = { open: false, slot: null, k: 1, t: null };
 const ptrs = new Map();
 let pinchDist = 0;
+let circleDrag = null;
 
 function openEditor(slotKey) {
   const cfg = SLOTS[slotKey];
@@ -518,14 +473,41 @@ function openEditor(slotKey) {
   const vp = $("#editor-viewport");
   vp.style.width = `${Math.round(cfg.w * ed.k)}px`;
   vp.style.height = `${Math.round(cfg.h * ed.k)}px`;
-  $("#editor-title").textContent = `${cfg.label} image`;
+  $("#editor-title").textContent = cfg.label;
   $("#editor-url").value = ed.t.url;
-  $("#editor-empty").textContent = "No image yet";
+  $("#editor-empty").textContent = "No image yet — paste a URL above";
   const img = $("#editor-img");
   img.removeAttribute("src");
   if (ed.t.url) img.src = ed.t.url;
+  renderEditorFields();
   applyEditor();
   $("#editor").classList.remove("hidden");
+}
+
+function renderEditorFields() {
+  const isPortrait = ed.slot === "portrait";
+  $("#editor-tokenrow").classList.toggle("hidden", !isPortrait);
+  $("#editor-clear").classList.toggle("hidden", isPortrait);
+  const box = $("#editor-fields");
+  if (isPortrait) {
+    box.innerHTML = "";
+    return;
+  }
+  const cfg = SLOTS[ed.slot];
+  const item = slotItem(ed.slot);
+  const tierSel = cfg.mech
+    ? `<select data-bind="slots.${ed.slot}.tier">
+        <option value="">Tier —</option>
+        ${[1, 2, 3, 4].map((t) => `<option value="${t}" ${String(item.tier) === String(t) ? "selected" : ""}>Tier ${t}</option>`).join("")}
+      </select>`
+    : "";
+  box.innerHTML = `
+    <div class="fields">
+      <input data-bind="slots.${ed.slot}.name" value="${esc(item.name)}" placeholder="Item name" spellcheck="false" />
+      ${tierSel}
+    </div>
+    <textarea data-bind="slots.${ed.slot}.details" rows="2"
+      placeholder="Damage, range, features&hellip;">${esc(item.details)}</textarea>`;
 }
 
 function applyEditor() {
@@ -534,25 +516,52 @@ function applyEditor() {
   $("#editor-zoom").value = Math.round(ed.t.s * 100);
   $("#editor-zoom-out").textContent = `${Math.round(ed.t.s * 100)}%`;
   $("#editor-empty").classList.toggle("hidden", Boolean(ed.t.url));
+  positionCircle();
 }
 
-function closeEditor() {
-  ed.open = false;
-  ptrs.clear();
-  pinchDist = 0;
-  $("#editor").classList.add("hidden");
+function positionCircle() {
+  const circle = $("#editor-circle");
+  const show = ed.open && ed.slot === "portrait" && Boolean(ed.t.url);
+  circle.classList.toggle("hidden", !show);
+  if (!show) return;
+  const cfg = SLOTS.portrait;
+  const tk = sheet().token;
+  const d = Math.round(tk.r * 2 * ed.k);
+  circle.style.width = `${d}px`;
+  circle.style.height = `${d}px`;
+  circle.style.left = `${Math.round((cfg.w / 2 + tk.x - tk.r) * ed.k)}px`;
+  circle.style.top = `${Math.round((cfg.h / 2 + tk.y - tk.r) * ed.k)}px`;
+  $("#editor-token-size").value = Math.round(tk.r);
 }
 
-function saveEditor() {
-  const url = $("#editor-url").value.trim();
+function commitEditor() {
+  const url = ed.t.url.trim();
   const value = url
     ? { url, s: Number(ed.t.s.toFixed(2)), x: Math.round(ed.t.x), y: Math.round(ed.t.y) }
     : null;
   setSlotImage(ed.slot, value);
   markDirty();
-  closeEditor();
+}
+
+function closeEditor() {
+  if (!ed.open) return;
+  ed.open = false;
+  ptrs.clear();
+  pinchDist = 0;
+  circleDrag = null;
+  $("#editor").classList.add("hidden");
   renderDoll();
-  renderInspect();
+}
+
+function loadEditorUrl() {
+  const url = $("#editor-url").value.trim();
+  if (url !== ed.t.url) ed.t = { url, s: 1, x: 0, y: 0 };
+  $("#editor-empty").textContent = url ? "Loading&hellip;" : "No image yet — paste a URL above";
+  const img = $("#editor-img");
+  img.removeAttribute("src");
+  if (url) img.src = url;
+  commitEditor();
+  applyEditor();
 }
 
 function clampScale(v) {
@@ -562,23 +571,21 @@ function clampScale(v) {
 function bindEditor() {
   const vp = $("#editor-viewport");
   const img = $("#editor-img");
+  const circle = $("#editor-circle");
+  const urlIn = $("#editor-url");
 
   img.addEventListener("error", () => {
-    if (!ed.open) return;
+    if (!ed.open || !ed.t.url) return;
     $("#editor-empty").textContent = "Couldn't load that image URL";
     $("#editor-empty").classList.remove("hidden");
   });
 
-  $("#editor-load").addEventListener("click", () => {
-    ed.t.url = $("#editor-url").value.trim();
-    $("#editor-empty").textContent = "No image yet";
-    img.removeAttribute("src");
-    if (ed.t.url) img.src = ed.t.url;
-    applyEditor();
-  });
+  $("#editor-load").addEventListener("click", loadEditorUrl);
+  urlIn.addEventListener("change", loadEditorUrl);
+  urlIn.addEventListener("paste", () => setTimeout(loadEditorUrl));
 
   vp.addEventListener("pointerdown", (e) => {
-    vp.setPointerCapture(e.pointerId);
+    try { vp.setPointerCapture(e.pointerId); } catch {}
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     pinchDist = 0;
     vp.classList.add("dragging");
@@ -605,7 +612,10 @@ function bindEditor() {
   const lift = (e) => {
     ptrs.delete(e.pointerId);
     pinchDist = 0;
-    if (ptrs.size === 0) vp.classList.remove("dragging");
+    if (ptrs.size === 0) {
+      vp.classList.remove("dragging");
+      commitEditor();
+    }
   };
   vp.addEventListener("pointerup", lift);
   vp.addEventListener("pointercancel", lift);
@@ -614,19 +624,159 @@ function bindEditor() {
     e.preventDefault();
     ed.t.s = clampScale(ed.t.s * (e.deltaY < 0 ? 1.1 : 0.9));
     applyEditor();
+    commitEditor();
   }, { passive: false });
 
   $("#editor-zoom").addEventListener("input", (e) => {
     ed.t.s = clampScale(Number(e.target.value) / 100);
     applyEditor();
+    commitEditor();
   });
   $("#editor-center").addEventListener("click", () => {
     ed.t.x = 0;
     ed.t.y = 0;
     applyEditor();
+    commitEditor();
   });
-  $("#editor-save").addEventListener("click", saveEditor);
-  $("#editor-cancel").addEventListener("click", closeEditor);
+
+  /* token circle — drag to move, scroll or slider to resize */
+  circle.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    try { circle.setPointerCapture(e.pointerId); } catch {}
+    circleDrag = { x: e.clientX, y: e.clientY };
+  });
+  circle.addEventListener("pointermove", (e) => {
+    if (!circleDrag) return;
+    const cfg = SLOTS.portrait;
+    const tk = sheet().token;
+    tk.x = Math.max(-cfg.w / 2, Math.min(cfg.w / 2, tk.x + (e.clientX - circleDrag.x) / ed.k));
+    tk.y = Math.max(-cfg.h / 2, Math.min(cfg.h / 2, tk.y + (e.clientY - circleDrag.y) / ed.k));
+    circleDrag = { x: e.clientX, y: e.clientY };
+    markDirty();
+    positionCircle();
+  });
+  const circleLift = () => { circleDrag = null; };
+  circle.addEventListener("pointerup", circleLift);
+  circle.addEventListener("pointercancel", circleLift);
+  circle.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const tk = sheet().token;
+    tk.r = Math.max(20, Math.min(100, tk.r * (e.deltaY < 0 ? 1.08 : 0.93)));
+    markDirty();
+    positionCircle();
+  }, { passive: false });
+
+  $("#editor-token-size").addEventListener("input", (e) => {
+    sheet().token.r = Number(e.target.value);
+    markDirty();
+    positionCircle();
+  });
+  $("#editor-token-add").addEventListener("click", addTokenToScene);
+
+  $("#editor-remove").addEventListener("click", () => {
+    ed.t = { url: "", s: 1, x: 0, y: 0 };
+    urlIn.value = "";
+    img.removeAttribute("src");
+    commitEditor();
+    applyEditor();
+  });
+  $("#editor-clear").addEventListener("click", () => {
+    sheet().slots[ed.slot] = newItem();
+    ed.t = { url: "", s: 1, x: 0, y: 0 };
+    urlIn.value = "";
+    img.removeAttribute("src");
+    markDirty();
+    renderEditorFields();
+    applyEditor();
+  });
+  $("#editor-done").addEventListener("click", closeEditor);
+  $("#editor").addEventListener("pointerdown", (e) => {
+    if (e.target === $("#editor")) closeEditor();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && ed.open) closeEditor();
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Token — crop the circle out of the portrait, add it to the scene    */
+/* ------------------------------------------------------------------ */
+
+const TOKEN_PX = 256;
+
+function cropTokenImage(cam, tk) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      try {
+        const q = image.naturalWidth / (SLOTS.portrait.w * cam.s);
+        const rq = tk.r * q;
+        const cx = image.naturalWidth / 2 + (tk.x - cam.x) * q;
+        const cy = image.naturalHeight / 2 + (tk.y - cam.y) * q;
+        const canvas = document.createElement("canvas");
+        canvas.width = TOKEN_PX;
+        canvas.height = TOKEN_PX;
+        const ctx = canvas.getContext("2d");
+        ctx.beginPath();
+        ctx.arc(TOKEN_PX / 2, TOKEN_PX / 2, TOKEN_PX / 2, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(image, cx - rq, cy - rq, rq * 2, rq * 2, 0, 0, TOKEN_PX, TOKEN_PX);
+        let url = canvas.toDataURL("image/webp", 0.9);
+        let mime = "image/webp";
+        if (!url.startsWith("data:image/webp")) {
+          url = canvas.toDataURL("image/png");
+          mime = "image/png";
+        }
+        resolve({ url, mime });
+      } catch {
+        reject(new Error("The image host doesn't allow cropping (CORS)"));
+      }
+    };
+    image.onerror = () => reject(new Error("Couldn't reload the portrait for cropping — its host may block it (CORS)"));
+    image.src = cam.url;
+  });
+}
+
+async function addTokenToScene() {
+  if (store.mode !== "obr") {
+    window.alert("Tokens can only be added inside Owlbear Rodeo");
+    return;
+  }
+  const cam = sheet().portrait;
+  if (!cam || !cam.url) {
+    notify("Set a portrait image first", "WARNING");
+    return;
+  }
+  if (!(await OBR.scene.isReady())) {
+    notify("Open a scene first", "WARNING");
+    return;
+  }
+  const btn = $("#editor-token-add");
+  btn.disabled = true;
+  try {
+    const { url, mime } = await cropTokenImage(cam, sheet().token);
+    const center = await OBR.viewport.inverseTransformPoint({
+      x: (await OBR.viewport.getWidth()) / 2,
+      y: (await OBR.viewport.getHeight()) / 2,
+    });
+    const item = buildImage(
+      { url, mime, width: TOKEN_PX, height: TOKEN_PX },
+      { dpi: TOKEN_PX, offset: { x: TOKEN_PX / 2, y: TOKEN_PX / 2 } }
+    )
+      .position(center)
+      .layer("CHARACTER")
+      .name(sheet().name || "Hero")
+      .build();
+    await OBR.scene.items.addItems([item]);
+    notify("Token added to the scene");
+  } catch (err) {
+    console.error(err);
+    notify(err && err.message ? err.message : "Couldn't create the token", "ERROR");
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -638,25 +788,7 @@ function handleAction(el) {
   const s = sheet();
 
   if (a === "slot") {
-    sel = sel === el.dataset.slot ? null : el.dataset.slot;
-    renderDoll();
-    renderInspect();
-  } else if (a === "closeinspect") {
-    sel = null;
-    renderDoll();
-    renderInspect();
-  } else if (a === "editimg") {
-    openEditor(sel);
-  } else if (a === "removeimg") {
-    setSlotImage(sel, null);
-    markDirty();
-    renderDoll();
-    renderInspect();
-  } else if (a === "clearslot") {
-    s.slots[sel] = newItem();
-    markDirty();
-    renderDoll();
-    renderInspect();
+    openEditor(el.dataset.slot);
   } else if (a === "pip") {
     const row = s[el.dataset.row];
     const i = Number(el.dataset.i);
@@ -766,7 +898,7 @@ function bindStatic() {
 
   $("#char-select").addEventListener("change", (e) => {
     currentId = e.target.value;
-    sel = null;
+    closeEditor();
     renderAll();
   });
 
@@ -775,7 +907,7 @@ function bindStatic() {
     root.characters[s.id] = s;
     root.order.push(s.id);
     currentId = s.id;
-    sel = null;
+    closeEditor();
     markDirty();
     renderAll();
   });
@@ -786,7 +918,7 @@ function bindStatic() {
     delete root.characters[currentId];
     root.order = root.order.filter((id) => id !== currentId);
     currentId = null;
-    sel = null;
+    closeEditor();
     ensureCurrent();
     markDirty();
     renderAll();

@@ -111,7 +111,7 @@ textarea { width: 100%; resize: vertical; }
 #doll { width: 408px; margin: 0 auto; }
 .doll-grid { display: flex; gap: 8px; justify-content: center; }
 .doll-col { display: flex; flex-direction: column; gap: 8px; }
-.doll-bottom { display: flex; gap: 8px; margin-top: 8px; justify-content: center; }
+.doll-bottom { display: flex; gap: 8px; margin-top: 8px; justify-content: center; align-items: flex-end; }
 
 .slot {
   position: relative;
@@ -159,36 +159,6 @@ textarea { width: 100%; resize: vertical; }
   .slot, button { transition: none; }
   .slot:hover { transform: none; }
 }
-
-/* ---------- inspect card ---------- */
-
-#inspect {
-  margin: 12px auto 0;
-  width: 408px;
-  background: var(--tome);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 12px;
-}
-#inspect .head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-#inspect .head .eyebrow { flex: 1; }
-#inspect .preview {
-  height: 150px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  margin-bottom: 10px;
-  overflow: hidden;
-}
-#inspect .preview img { max-width: 100%; max-height: 100%; }
-#inspect .fields { display: flex; gap: 8px; margin-bottom: 8px; }
-#inspect .fields input[data-bind$=".name"] { flex: 1; min-width: 0; }
-#inspect .fields select { width: 90px; }
-#inspect textarea { margin-bottom: 10px; }
-#inspect .actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* ---------- stats ---------- */
 
@@ -388,3 +358,20 @@ textarea { width: 100%; resize: vertical; }
   color: var(--dusk);
   font-size: 13px;
 }
+
+#editor-circle {
+  position: absolute;
+  border: 2px dashed var(--brass);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2000px rgba(10, 7, 16, 0.55);
+  cursor: move;
+  touch-action: none;
+}
+
+#editor-fields .fields { display: flex; gap: 8px; margin-bottom: 8px; }
+#editor-fields .fields input[data-bind$=".name"] { flex: 1; min-width: 0; }
+#editor-fields .fields select { width: 90px; }
+#editor-fields textarea { margin-bottom: 10px; }
+
+#editor-tokenrow input[type="range"] { flex: 1; }
+.dialog .row .spacer { flex: 1; }

@@ -22,7 +22,6 @@
   <main>
     <input id="name-input" autocomplete="off" spellcheck="false" placeholder="Name your hero" />
     <section id="doll"></section>
-    <section id="inspect" class="hidden"></section>
     <section id="stats"></section>
     <nav id="tabs"></nav>
     <section id="panel"></section>
@@ -30,15 +29,16 @@
 
   <div id="editor" class="overlay hidden">
     <div class="dialog">
-      <h2 id="editor-title">Slot image</h2>
+      <h2 id="editor-title">Slot</h2>
       <div class="row">
         <input id="editor-url" placeholder="Paste an image URL" spellcheck="false" />
         <button id="editor-load" class="ghost">Load</button>
       </div>
-      <p class="hint">Drag to move &middot; pinch or scroll to zoom</p>
+      <p class="hint">Drag to move &middot; pinch or scroll to zoom &middot; everything saves as you go</p>
       <div id="editor-stage">
         <div id="editor-viewport">
           <img id="editor-img" draggable="false" alt="" />
+          <div id="editor-circle" class="hidden" title="Token area &mdash; drag to move, scroll to resize"></div>
           <span id="editor-empty">No image yet</span>
         </div>
       </div>
@@ -48,9 +48,17 @@
         <span id="editor-zoom-out">100%</span>
         <button id="editor-center" class="ghost">Center</button>
       </div>
+      <div id="editor-fields"></div>
+      <div id="editor-tokenrow" class="row hidden">
+        <span class="hint">Token</span>
+        <input id="editor-token-size" type="range" min="20" max="100" step="1" value="55" />
+        <button id="editor-token-add" class="primary">Add to scene</button>
+      </div>
       <div class="row end">
-        <button id="editor-cancel" class="ghost">Cancel</button>
-        <button id="editor-save">Save</button>
+        <button id="editor-remove" class="ghost danger">Remove image</button>
+        <button id="editor-clear" class="ghost danger">Clear item</button>
+        <span class="spacer"></span>
+        <button id="editor-done" class="primary">Done</button>
       </div>
     </div>
   </div>

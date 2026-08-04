@@ -1,6 +1,6 @@
 # Daggerheart Sheet — Owlbear Rodeo extension
 
-A visual Daggerheart character sheet with a Diablo-style equipment doll: portrait in the middle, item slots around it, each slot showing an image you frame yourself (paste a URL, drag to pan, pinch or scroll to zoom). Below the doll: Evasion, Armor, thresholds, HP/Stress/Armor/Hope pips, conditions, and tabs for General, Rest, Inventory, Background, Journal and domain Cards (loadout + vault).
+A visual Daggerheart character sheet with a Diablo-style equipment doll: portrait in the middle, item slots around it. Clicking a slot opens a single editor window where everything happens in one place — paste an image URL (it loads and saves immediately), drag to pan, pinch or scroll to zoom, and fill in the item's name, tier and details. The portrait editor also shows a movable circle: drag it over the character's face (scroll or use the slider to resize) and hit **Add to scene** to create a round token from exactly that part of the portrait, dropped in the middle of the current scene for the player to use. Below the doll: Evasion, Armor, thresholds, HP/Stress/Armor/Hope pips, conditions, and tabs for General, Rest, Inventory, Background, Journal and domain Cards (loadout + vault).
 
 Everything is plain HTML/CSS/JS — no build step, no dependencies to install. The Owlbear SDK loads from a CDN.
 
@@ -14,7 +14,7 @@ python3 -m http.server 8000
 Then either:
 
 - Open `http://localhost:8000` in a browser — this is **preview mode** (a banner says so). The sheet works fully but saves to your browser's localStorage instead of the game room.
-- Or add it to Owlbear: open owlbear.rodeo, go to your profile, click **Add Extension**, and paste `http://localhost:8000/manifest.json`. Create or open a room, enable the extension in the room settings, and click its icon in the top left.
+- Note: `manifest.json` uses root-relative paths tied to the GitHub Pages layout (`/owlbear-extensions/daggerheart-sheet/…`), because Owlbear resolves manifest paths against the site origin. To add a localhost manifest to Owlbear directly, temporarily change those paths to `/index.html` and `/icon.svg`.
 
 ## Host it for your table
 
