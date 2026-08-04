@@ -1,4 +1,4 @@
-import OBR, { buildImage } from "https://esm.sh/@owlbear-rodeo/sdk@3";
+import OBR, { buildImageUpload } from "https://esm.sh/@owlbear-rodeo/sdk@3";
 
 /* ------------------------------------------------------------------ */
 /* Config — labels live here, so translating the UI is a one-stop edit */
@@ -728,7 +728,7 @@ function loadCorsImage(url, isProxy = false) {
   });
 }
 
-function cropTokenImage(cam, tk) {
+function cropTokenBlob(cam, tk) {
   return loadCorsImage(cam.url).then((image) => {
     return new Promise((resolve, reject) => {
       try {
@@ -744,13 +744,10 @@ function cropTokenImage(cam, tk) {
         ctx.arc(TOKEN_PX / 2, TOKEN_PX / 2, TOKEN_PX / 2, 0, Math.PI * 2);
         ctx.clip();
         ctx.drawImage(image, cx - rq, cy - rq, rq * 2, rq * 2, 0, 0, TOKEN_PX, TOKEN_PX);
-        let url = canvas.toDataURL("image/webp", 0.9);
-        let mime = "image/webp";
-        if (!url.startsWith("data:image/webp")) {
-          url = canvas.toDataURL("image/png");
-          mime = "image/png";
-        }
-        resolve({ url, mime });
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error("The image host doesn't allow cropping (CORS)"));
+        }, "image/webp", 0.9);
       } catch {
         reject(new Error("The image host doesn't allow cropping (CORS)"));
       }
@@ -768,31 +765,20 @@ async function addTokenToScene() {
     notify("Set a portrait image first", "WARNING");
     return;
   }
-  if (!(await OBR.scene.isReady())) {
-    notify("Open a scene first", "WARNING");
-    return;
-  }
   const btn = $("#editor-token-add");
   btn.disabled = true;
   try {
-    const { url, mime } = await cropTokenImage(cam, sheet().token);
-    const center = await OBR.viewport.inverseTransformPoint({
-      x: (await OBR.viewport.getWidth()) / 2,
-      y: (await OBR.viewport.getHeight()) / 2,
-    });
-    const item = buildImage(
-      { url, mime, width: TOKEN_PX, height: TOKEN_PX },
-      { dpi: TOKEN_PX, offset: { x: TOKEN_PX / 2, y: TOKEN_PX / 2 } }
-    )
-      .position(center)
-      .layer("CHARACTER")
+    const blob = await cropTokenBlob(cam, sheet().token);
+    const upload = buildImageUpload(blob)
       .name(sheet().name || "Hero")
+      .dpi(TOKEN_PX)
+      .offset({ x: TOKEN_PX / 2, y: TOKEN_PX / 2 })
       .build();
-    await OBR.scene.items.addItems([item]);
-    notify("Token added to the scene");
+    await OBR.assets.uploadImages([upload], "CHARACTER");
   } catch (err) {
     console.error(err);
-    notify(err && err.message ? err.message : "Couldn't create the token", "ERROR");
+    const msg = err && err.message ? err.message : typeof err === "string" ? err : "Couldn't create the token";
+    if (!/cancel/i.test(msg)) notify(msg, "ERROR");
   } finally {
     btn.disabled = false;
   }
