@@ -1,0 +1,15 @@
+{
+  "name": "Daggerheart Sheet",
+  "version": "1.0.0",
+  "manifest_version": 1,
+  "description": "Visual Daggerheart character sheet with a Diablo-style equipment doll, image slots and synced state.",
+  "author": "Filip",
+  "icon": "icon.svg",
+  "action": {
+    "title": "Daggerheart Sheet",
+    "icon": "icon.svg",
+    "popover": "index.html",
+    "width": 480,
+    "height": 880
+  }
+}

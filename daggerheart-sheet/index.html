@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Daggerheart Sheet</title>
+  <link rel="icon" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="mode-banner" class="hidden">Preview mode &mdash; open inside Owlbear Rodeo to sync with your table</div>
+
+  <header id="topbar">
+    <select id="char-select" title="Switch character"></select>
+    <button id="char-new" class="ghost" title="New character">+</button>
+    <button id="char-del" class="ghost danger" title="Delete character">&#10005;</button>
+  </header>
+
+  <main>
+    <input id="name-input" autocomplete="off" spellcheck="false" placeholder="Name your hero" />
+    <section id="doll"></section>
+    <section id="inspect" class="hidden"></section>
+    <section id="stats"></section>
+    <nav id="tabs"></nav>
+    <section id="panel"></section>
+  </main>
+
+  <div id="editor" class="overlay hidden">
+    <div class="dialog">
+      <h2 id="editor-title">Slot image</h2>
+      <div class="row">
+        <input id="editor-url" placeholder="Paste an image URL" spellcheck="false" />
+        <button id="editor-load" class="ghost">Load</button>
+      </div>
+      <p class="hint">Drag to move &middot; pinch or scroll to zoom</p>
+      <div id="editor-stage">
+        <div id="editor-viewport">
+          <img id="editor-img" draggable="false" alt="" />
+          <span id="editor-empty">No image yet</span>
+        </div>
+      </div>
+      <div class="row">
+        <span class="hint">Zoom</span>
+        <input id="editor-zoom" type="range" min="30" max="400" step="5" value="100" />
+        <span id="editor-zoom-out">100%</span>
+        <button id="editor-center" class="ghost">Center</button>
+      </div>
+      <div class="row end">
+        <button id="editor-cancel" class="ghost">Cancel</button>
+        <button id="editor-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
