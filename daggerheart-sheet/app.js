@@ -705,11 +705,32 @@ function bindEditor() {
 
 const TOKEN_PX = 256;
 
-function cropTokenImage(cam, tk) {
+/* Some hosts serve images without CORS headers, which blocks canvas
+   cropping. Fall back to the images.weserv.nl proxy, which mirrors any
+   public image with CORS enabled. */
+function corsProxyUrl(url) {
+  return `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+}
+
+function loadCorsImage(url, isProxy = false) {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.crossOrigin = "anonymous";
-    image.onload = () => {
+    image.onload = () => resolve(image);
+    image.onerror = () => {
+      if (!isProxy) {
+        loadCorsImage(corsProxyUrl(url), true).then(resolve, reject);
+      } else {
+        reject(new Error("Couldn't read the portrait's pixels — its host blocks cropping (CORS), even via proxy"));
+      }
+    };
+    image.src = url;
+  });
+}
+
+function cropTokenImage(cam, tk) {
+  return loadCorsImage(cam.url).then((image) => {
+    return new Promise((resolve, reject) => {
       try {
         const q = image.naturalWidth / (SLOTS.portrait.w * cam.s);
         const rq = tk.r * q;
@@ -733,9 +754,7 @@ function cropTokenImage(cam, tk) {
       } catch {
         reject(new Error("The image host doesn't allow cropping (CORS)"));
       }
-    };
-    image.onerror = () => reject(new Error("Couldn't reload the portrait for cropping — its host may block it (CORS)"));
-    image.src = cam.url;
+    });
   });
 }
 
