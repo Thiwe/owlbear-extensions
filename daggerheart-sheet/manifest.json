@@ -4,11 +4,11 @@
   "manifest_version": 1,
   "description": "Visual Daggerheart character sheet with a Diablo-style equipment doll, image slots and synced state.",
   "author": "Filip",
-  "icon": "icon.svg",
+  "icon": "/owlbear-extensions/daggerheart-sheet/icon.svg",
   "action": {
     "title": "Daggerheart Sheet",
-    "icon": "icon.svg",
-    "popover": "index.html",
+    "icon": "/owlbear-extensions/daggerheart-sheet/icon.svg",
+    "popover": "/owlbear-extensions/daggerheart-sheet/index.html",
     "width": 480,
     "height": 880
   }
