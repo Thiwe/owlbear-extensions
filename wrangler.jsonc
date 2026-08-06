@@ -1,8 +1,13 @@
 {
-  // Cloudflare Workers static-assets config: serve this repo as a static site
+  // Cloudflare Workers static-assets config: serve this repo as a static site.
+  // worker.js wraps every response to add CORS headers (Owlbear fetches
+  // manifests cross-origin from owlbear.rodeo).
   "name": "owlbear-extensions",
+  "main": "worker.js",
   "compatibility_date": "2025-01-01",
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true
   }
 }
