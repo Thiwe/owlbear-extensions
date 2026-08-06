@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Card Compendium</title>
+  <link rel="icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css?v=1" />
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Card Compendium</h1>
+      <input id="search" type="search" placeholder="Search cards&hellip;" spellcheck="false" />
+    </header>
+
+    <div id="empty" class="hidden">
+      <div id="dropzone" tabindex="0">
+        <div class="dz-icon">&#127183;</div>
+        <div class="dz-text"><b>Drop your card folder here</b><br />or click to pick one</div>
+        <p class="hint">Folder structure becomes the menu: <i>Section/Group/Card.webp</i>.<br />
+          Cards are stored locally in this browser only.</p>
+      </div>
+    </div>
+    <input id="dir-input" type="file" webkitdirectory multiple hidden />
+
+    <div id="tree"></div>
+
+    <footer id="footer" class="hidden">
+      <span id="stats" class="hint"></span>
+      <span class="spacer"></span>
+      <button id="add-btn" class="ghost">Add folder</button>
+      <button id="clear-btn" class="ghost danger">Clear</button>
+    </footer>
+  </main>
+
+  <div id="viewer" class="overlay hidden">
+    <button id="v-prev" class="nav" aria-label="Previous">&#10094;</button>
+    <figure>
+      <img id="v-img" alt="" />
+      <figcaption id="v-cap"></figcaption>
+    </figure>
+    <button id="v-next" class="nav" aria-label="Next">&#10095;</button>
+    <button id="v-close" aria-label="Close">&#10005;</button>
+  </div>
+
+  <script type="module" src="app.js?v=1"></script>
+</body>
+</html>
