@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Folder Importer</title>
+  <link rel="icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css?v=2" />
+</head>
+<body>
+  <div id="mode-banner" class="hidden">Preview mode &mdash; open inside Owlbear Rodeo to upload</div>
+
+  <main>
+    <h1>Folder Importer</h1>
+
+    <div id="dropzone" tabindex="0">
+      <div class="dz-icon">&#128193;</div>
+      <div class="dz-text"><b>Drop a folder here</b><br />from your file explorer &mdash; or click to pick one</div>
+    </div>
+    <input id="dir-input" type="file" webkitdirectory multiple hidden />
+
+    <div id="controls" class="hidden">
+      <div class="row">
+        <label class="grow">Import as
+          <select id="type-select">
+            <option value="CHARACTER">Characters</option>
+            <option value="PROP">Props</option>
+            <option value="MAP">Maps</option>
+            <option value="MOUNT">Mounts</option>
+            <option value="ATTACHMENT">Attachments</option>
+            <option value="NOTE">Notes</option>
+          </select>
+        </label>
+        <label class="check"><input id="prefix-names" type="checkbox" /> Folder path in names</label>
+      </div>
+      <p class="hint">Owlbear extensions can't create library folders — but uploads land in whichever
+        folder you have <b>open in the Asset Manager</b>. To mirror your structure: create and open a
+        folder there, then click a row's &#8613; button here to upload just that folder into it.</p>
+    </div>
+
+    <div id="groups"></div>
+
+    <div id="footer" class="hidden">
+      <div id="summary" class="hint"></div>
+      <div id="last-error" class="hint error"></div>
+      <div class="row end">
+        <button id="clear-btn" class="ghost danger">Clear</button>
+        <button id="upload-btn" class="primary">Upload</button>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="app.js?v=6"></script>
+</body>
+</html>

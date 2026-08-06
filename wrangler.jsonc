@@ -1,0 +1,8 @@
+{
+  // Cloudflare Workers static-assets config: serve this repo as a static site
+  "name": "owlbear-extensions",
+  "compatibility_date": "2025-01-01",
+  "assets": {
+    "directory": "."
+  }
+}

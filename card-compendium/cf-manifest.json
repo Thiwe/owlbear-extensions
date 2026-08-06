@@ -1,0 +1,15 @@
+{
+  "name": "Card Compendium",
+  "version": "1.0.0",
+  "manifest_version": 1,
+  "description": "Browse your card images in color-coded menus. Import a folder once - cards are stored locally in your browser.",
+  "author": "Filip",
+  "icon": "/card-compendium/icon.svg",
+  "action": {
+    "title": "Card Compendium",
+    "icon": "/card-compendium/icon.svg",
+    "popover": "/card-compendium/index.html",
+    "width": 420,
+    "height": 820
+  }
+}

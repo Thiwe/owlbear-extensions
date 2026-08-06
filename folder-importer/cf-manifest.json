@@ -1,0 +1,15 @@
+{
+  "name": "Folder Importer",
+  "version": "1.0.0",
+  "manifest_version": 1,
+  "description": "Drop a folder from your file explorer to bulk-import every image in it and its subfolders into your asset library.",
+  "author": "Filip",
+  "icon": "/folder-importer/icon.svg",
+  "action": {
+    "title": "Folder Importer",
+    "icon": "/folder-importer/icon.svg",
+    "popover": "/folder-importer/index.html",
+    "width": 420,
+    "height": 700
+  }
+}
