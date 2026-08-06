@@ -1,0 +1,7 @@
+.git
+.github
+.wrangler
+.claude
+.nojekyll
+.assetsignore
+wrangler.jsonc
