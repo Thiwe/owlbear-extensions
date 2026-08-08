@@ -136,7 +136,9 @@ function parseStatblock(raw) {
   const text = String(raw || "")
     .replace(/ /g, " ")
     .replace(/[–—]/g, "-")
-    .replace(/−/g, "-");
+    .replace(/−/g, "-")
+    /* markdown emphasis/heading markers (text-mirror fetches return markdown) */
+    .replace(/[*`#]/g, "");
   const lines = text.split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
   const joined = lines.join("\n");
   const out = {};
@@ -214,26 +216,22 @@ function parsedAnything(p) {
 /* URL import — fetch the page (CORS fallback chain), extract text     */
 /* ------------------------------------------------------------------ */
 
-async function fetchPage(url) {
+function fetchAttempts(url) {
   const encoded = encodeURIComponent(url);
-  const attempts = [url];
+  const attempts = [{ u: url, kind: "html" }];
   /* our Cloudflare worker's /proxy route (not available on github.io) */
   if (!location.hostname.endsWith("github.io")) {
-    attempts.push(new URL(`/proxy?url=${encoded}`, location.origin).toString());
+    attempts.push({ u: new URL(`/proxy?url=${encoded}`, location.origin).toString(), kind: "html" });
   }
   attempts.push(
-    `https://corsproxy.io/?url=${encoded}`,
-    `https://api.allorigins.win/raw?url=${encoded}`,
+    { u: `https://api.allorigins.win/raw?url=${encoded}`, kind: "html" },
+    { u: `https://corsproxy.io/?url=${encoded}`, kind: "html" },
+    { u: `https://api.codetabs.com/v1/proxy?quest=${encoded}`, kind: "html" },
+    /* text mirror: renders JS-built pages and returns markdown, so it also
+       covers sites whose raw HTML carries no statblock */
+    { u: `https://r.jina.ai/${url}`, kind: "text" },
   );
-  for (const attempt of attempts) {
-    try {
-      const res = await fetch(attempt);
-      if (!res.ok) continue;
-      const html = await res.text();
-      if (html && html.length > 200) return html;
-    } catch { /* try the next mirror */ }
-  }
-  throw new Error("Couldn't fetch that page (blocked by CORS on every route)");
+  return attempts;
 }
 
 function htmlToText(html) {
@@ -261,17 +259,53 @@ function htmlMeta(html, pageUrl) {
   return { name, image };
 }
 
-async function importFromUrl(url) {
-  const html = await fetchPage(url);
-  const parsed = parseStatblock(htmlToText(html));
-  if (!parsedAnything(parsed)) {
-    throw new Error("No statblock found on that page — try pasting the text instead");
+/* markdown from the text mirror: "Title: …" header + first inline image */
+function textMeta(text, pageUrl) {
+  let name = (text.match(/^Title:\s*(.+)$/m) || [])[1] || "";
+  name = name.split(/\s*[|–—-]\s+/)[0].trim();
+  let image = (text.match(/!\[[^\]]*\]\((https?:[^)\s]+)\)/) || [])[1] || null;
+  if (image) {
+    try { image = new URL(image, pageUrl).toString(); } catch { image = null; }
   }
-  const meta = htmlMeta(html, url);
+  return { name, image };
+}
+
+async function importFromUrl(url) {
+  let parsed = null;
+  let meta = null;
+  let sawPage = false;
+  for (const attempt of fetchAttempts(url)) {
+    let body;
+    try {
+      const res = await fetch(attempt.u, { signal: AbortSignal.timeout(12000) });
+      if (!res.ok) continue;
+      body = await res.text();
+    } catch {
+      continue; /* try the next route */
+    }
+    if (!body || body.length < 100) continue;
+    sawPage = true;
+    const isHtml = attempt.kind === "html";
+    const p = parseStatblock(isHtml ? htmlToText(body) : body);
+    if (isHtml && !meta) {
+      const m = htmlMeta(body, url);
+      if (m.name || m.image) meta = m;
+    }
+    if (parsedAnything(p)) {
+      parsed = p;
+      if (!meta && !isHtml) meta = textMeta(body, url);
+      break;
+    }
+  }
+  if (!parsed) {
+    throw new Error(sawPage
+      ? "Fetched the page but couldn't find a statblock on it — paste the text instead"
+      : "Couldn't reach that page from the browser (CORS blocked every route) — paste the text instead");
+  }
   const adv = newAdversary({
     ...parsed,
-    name: meta.name || parsed.name || "Unnamed adversary",
-    imageUrl: meta.image,
+    name: meta?.name || parsed.name || "Unnamed adversary",
+    imageUrl: meta?.image || null,
     source: url,
     group: "Web imports",
   });
