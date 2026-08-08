@@ -1,0 +1,16 @@
+{
+  "name": "Encounter Handler",
+  "version": "1.0.0",
+  "manifest_version": 1,
+  "description": "Daggerheart adversary library: import statblocks from a URL, folder, or pasted text, then drop tokens with stat circles into the scene.",
+  "author": "Filip",
+  "icon": "/owlbear-extensions/encounter-handler/icon.svg",
+  "action": {
+    "title": "Encounter Handler",
+    "icon": "/owlbear-extensions/encounter-handler/icon.svg",
+    "popover": "/owlbear-extensions/encounter-handler/index.html",
+    "width": 420,
+    "height": 820
+  },
+  "background_url": "/owlbear-extensions/encounter-handler/background.html"
+}
