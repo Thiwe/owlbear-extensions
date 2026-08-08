@@ -243,27 +243,42 @@ function htmlToText(html) {
   return doc.body ? doc.body.textContent : "";
 }
 
+/* sitewide art we never want as a token: logos, banners, icons */
+const BAD_IMG_RE = /logo|banner|header|icon|avatar|favicon|placeholder|og-|opengraph/i;
+
+function cleanTitle(s) {
+  return String(s || "").split(/\s*[|•·–—-]\s+/)[0].trim();
+}
+
+function pickImage(name, candidates, fallback) {
+  const ok = candidates.filter((c) => c.src && !BAD_IMG_RE.test(c.src) && !BAD_IMG_RE.test(c.alt));
+  const words = String(name || "").toLowerCase().split(/\W+/).filter((w) => w.length > 3);
+  const matched = ok.find((c) => words.some((w) => `${c.alt} ${c.src}`.toLowerCase().includes(w)));
+  return matched?.src
+    || (fallback && !BAD_IMG_RE.test(fallback) ? fallback : null)
+    || ok[0]?.src
+    || null;
+}
+
 function htmlMeta(html, pageUrl) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const og = (p) => doc.querySelector(`meta[property="og:${p}"], meta[name="og:${p}"]`)?.content || null;
-  let name = og("title") || doc.querySelector("h1")?.textContent || doc.title || "";
-  name = name.split(/\s*[|–—-]\s+/)[0].trim();
-  let image = og("image");
-  if (!image) {
-    const img = doc.querySelector("main img, article img, img");
-    if (img?.getAttribute("src")) image = img.getAttribute("src");
-  }
+  const name = cleanTitle(og("title") || doc.querySelector("h1")?.textContent || doc.title);
+  const candidates = [...doc.querySelectorAll("main img, article img, .content img, img")]
+    .map((i) => ({ src: i.getAttribute("src") || "", alt: i.getAttribute("alt") || "" }));
+  let image = pickImage(name, candidates, og("image"));
   if (image) {
     try { image = new URL(image, pageUrl).toString(); } catch { image = null; }
   }
   return { name, image };
 }
 
-/* markdown from the text mirror: "Title: …" header + first inline image */
+/* markdown from the text mirror: "Title: …" header + inline images */
 function textMeta(text, pageUrl) {
-  let name = (text.match(/^Title:\s*(.+)$/m) || [])[1] || "";
-  name = name.split(/\s*[|–—-]\s+/)[0].trim();
-  let image = (text.match(/!\[[^\]]*\]\((https?:[^)\s]+)\)/) || [])[1] || null;
+  const name = cleanTitle((text.match(/^Title:\s*(.+)$/m) || [])[1]);
+  const candidates = [...text.matchAll(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g)]
+    .map((m) => ({ alt: m[1], src: m[2] }));
+  let image = pickImage(name, candidates, null);
   if (image) {
     try { image = new URL(image, pageUrl).toString(); } catch { image = null; }
   }
@@ -540,6 +555,8 @@ function renderDetail() {
         </select></div>
       <div class="field"><span class="eyebrow">Group</span><input data-bind="group" value="${esc(a.group)}" /></div>
     </div>
+    ${a.image ? "" : `<div class="field" style="margin-top:6px"><span class="eyebrow">Image URL (token art)</span>
+      <input data-bind="imageUrl" value="${esc(a.imageUrl || "")}" placeholder="https://…" spellcheck="false" /></div>`}
     <div class="field" style="margin-top:6px"><span class="eyebrow">Description</span>
       <input data-bind="desc" value="${esc(a.desc)}" /></div>
     <div class="field" style="margin-top:6px"><span class="eyebrow">Motives &amp; tactics</span>
@@ -654,6 +671,7 @@ function badgeItems(tokenId, cx, cy, w, h, fill, label, fontSize, role, name) {
     .name(name)
     .build();
   const text = buildText()
+    .textType("PLAIN")
     .plainText(label)
     .position({ x: cx - w / 2, y: cy - h / 2 })
     .width(w)
@@ -746,6 +764,7 @@ async function addToScene(a) {
   if (!tokenUrl) {
     items.push(
       buildText()
+        .textType("PLAIN")
         .plainText(initials(a.name))
         .position({ x: center.x - r, y: center.y - r })
         .width(d)
@@ -768,6 +787,7 @@ async function addToScene(a) {
   /* name above the token */
   items.push(
     buildText()
+      .textType("PLAIN")
       .plainText(label)
       .position({ x: center.x - d * 1.5, y: center.y - r - d * 0.62 })
       .width(d * 3)
@@ -815,8 +835,8 @@ async function addToScene(a) {
     return badgeItems(token.id, center.x, center.y + y, w, b * 0.72, fill, text, smallFont, null, name);
   };
   const atkText = attackSummary(a);
-  if (atkText) items.push(...pill(atkText, r + d * 0.62, "#2c4a7f", `${label} attack`));
-  if (a.experience) items.push(...pill(a.experience, r + d * 0.95, "#2f6b45", `${label} experience`));
+  if (atkText) items.push(...pill(atkText, r + d * 0.42, "#2c4a7f", `${label} attack`));
+  if (a.experience) items.push(...pill(a.experience, r + d * 0.7, "#2f6b45", `${label} experience`));
 
   await OBR.scene.items.addItems(items);
   OBR.notification.show(`${label} added to the scene`).catch(() => {});
