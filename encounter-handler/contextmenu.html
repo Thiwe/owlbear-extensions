@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Encounter Tracker</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: transparent;
+      color: #efe8d8;
+      font: 12.5px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    #app { padding: 6px 8px; }
+    .top { display: flex; align-items: baseline; gap: 8px; }
+    .top b { font-size: 13.5px; }
+    .top .meta { color: #a79fc0; margin-left: auto; white-space: nowrap; }
+    .track { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+    .track .lbl { width: 44px; font-size: 10.5px; letter-spacing: 0.07em; text-transform: uppercase; color: #a79fc0; }
+    .track .val { min-width: 40px; text-align: center; font-weight: 700; }
+    .track .pips { flex: 1; display: flex; gap: 3px; flex-wrap: wrap; }
+    .pip { width: 11px; height: 11px; border-radius: 3px; border: 1px solid #3a3157; background: transparent; }
+    .pip.on.hp { background: #a82828; border-color: #a82828; }
+    .pip.on.stress { background: #c9a227; border-color: #c9a227; }
+    button {
+      font: inherit;
+      color: #efe8d8;
+      background: #282040;
+      border: 1px solid #3a3157;
+      border-radius: 6px;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      cursor: pointer;
+      flex: none;
+    }
+    button:hover { border-color: #8a7440; }
+    .hint { color: #a79fc0; font-size: 11px; margin-top: 6px; }
+    .line { margin-top: 5px; font-size: 12px; }
+    .line .k { color: #a79fc0; }
+    .dead { color: #d85a4a; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div id="app"><p class="hint">Select an encounter token&hellip;</p></div>
+  <script type="module" src="contextmenu.js?v=1"></script>
+</body>
+</html>

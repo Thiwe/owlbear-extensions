@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Encounter Handler</title>
+  <link rel="icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css?v=1" />
+</head>
+<body>
+  <div id="mode-banner" class="hidden">Preview mode &mdash; open inside Owlbear Rodeo to place tokens</div>
+
+  <main>
+    <header>
+      <h1>Encounter Handler</h1>
+      <div class="row">
+        <input id="url-input" placeholder="Statblock URL (e.g. heartofdaggers.com adversary)" spellcheck="false" />
+        <button id="url-fetch" class="primary">Fetch</button>
+      </div>
+      <div class="row">
+        <button id="paste-btn" class="ghost">Paste statblock</button>
+        <button id="folder-btn" class="ghost">Import folder</button>
+        <button id="blank-btn" class="ghost">+ Blank</button>
+        <span class="spacer"></span>
+        <input id="search" type="search" placeholder="Search&hellip;" spellcheck="false" />
+      </div>
+      <p id="status" class="hint hidden"></p>
+    </header>
+
+    <div id="empty" class="hidden">
+      <div id="dropzone" tabindex="0">
+        <div class="dz-icon">&#9876;&#65039;</div>
+        <div class="dz-text"><b>No adversaries yet</b><br />
+          Fetch a statblock URL above, paste one, or drop a folder of
+          statblock cards here (optionally with matching <i>.txt</i> statblocks).</div>
+        <p class="hint">Everything is stored locally in this browser only.</p>
+      </div>
+    </div>
+    <input id="dir-input" type="file" webkitdirectory multiple hidden />
+
+    <div id="tree"></div>
+
+    <footer id="footer" class="hidden">
+      <span id="stats" class="hint"></span>
+      <span class="spacer"></span>
+      <button id="clear-btn" class="ghost danger">Clear</button>
+    </footer>
+  </main>
+
+  <div id="detail" class="overlay hidden">
+    <div class="dialog">
+      <div class="row">
+        <button id="d-back" class="ghost">&larr; Back</button>
+        <span class="spacer"></span>
+        <button id="d-add" class="primary">Add to scene</button>
+        <button id="d-del" class="ghost danger">Delete</button>
+      </div>
+      <div id="d-body"></div>
+    </div>
+  </div>
+
+  <div id="paste" class="overlay hidden">
+    <div class="dialog">
+      <h2>Paste a statblock</h2>
+      <p class="hint">Standard Daggerheart format &mdash; name, tier line,
+        <i>Difficulty / Thresholds / HP / Stress</i>, <i>ATK</i> line, experiences and features.</p>
+      <textarea id="paste-text" rows="14" spellcheck="false" placeholder="SKY EATER&#10;Tier 2 Solo&#10;&hellip;&#10;Difficulty: 13 | Thresholds: 14/27 | HP: 10 | Stress: 5&#10;ATK: +4 | Tail Whip: Very Close | 2d8+6 phy&#10;Experience: Wind Rider +2"></textarea>
+      <div class="row end">
+        <button id="paste-cancel" class="ghost">Cancel</button>
+        <button id="paste-save" class="primary">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js?v=1"></script>
+</body>
+</html>
